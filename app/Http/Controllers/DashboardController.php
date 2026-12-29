@@ -16,14 +16,14 @@ class DashboardController extends Controller
         $today = now()->format('Y-m-d');
 
         $todayPresent = Attendance::where('date', $today)->where('status', 'present')->count();
-        $todayAbsent  = Attendance::where('date', $today)->where('status', 'absent')->count();
-        $todayHalf    = Attendance::where('date', $today)->where('status', 'half')->count();
+        $todayAbsent = Attendance::where('date', $today)->where('status', 'absent')->count();
+        $todayHalf = Attendance::where('date', $today)->where('status', 'half')->count();
 
         $allTransactions = Transaction::all();
         $balance = $allTransactions->where('type', 'income')->sum(fn ($t) => $t->afn_equivalent)
                  - $allTransactions->where('type', 'expense')->sum(fn ($t) => $t->afn_equivalent);
 
-        $unsettledAdvances = Advance::where('is_settled', false)->sum('amount');
+        $unsettledAdvances = Advance::where('is_settled', false)->sum('remaining_amount');
 
         [$ty, $tm] = JalaliHelper::todayParts();
 

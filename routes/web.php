@@ -44,7 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // کارگران
-    Route::resource('workers', WorkerController::class);
+    Route::resource('workers', WorkerController::class)->except(['show']);
 
     // حاضری
     Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');

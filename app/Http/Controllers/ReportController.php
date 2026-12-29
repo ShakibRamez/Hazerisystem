@@ -19,7 +19,7 @@ class ReportController extends Controller
             ->sortByDesc(fn ($f) => $f->getMTime())
             ->map(fn ($f) => [
                 'name' => $f->getFilename(),
-                'size' => round($f->getSize() / 1024, 1) . ' KB',
+                'size' => round($f->getSize() / 1024, 1).' KB',
                 'date' => date('Y-m-d H:i', $f->getMTime()),
             ])->values();
 
@@ -34,13 +34,22 @@ class ReportController extends Controller
     public function generateNow()
     {
         Artisan::call('reports:generate-monthly');
+
         return back()->with('success', 'گزارش‌های ماه جاری تولید و در آرشیو ذخیره شدند.');
     }
 
     public function downloadArchive(string $filename)
     {
-        $path = storage_path('app/reports/' . $filename);
-        abort_unless(File::exists($path), 404);
+        $directory = realpath(storage_path('app/reports'));
+        abort_unless($directory !== false && basename($filename) === $filename, 404);
+
+        $path = realpath($directory.DIRECTORY_SEPARATOR.$filename);
+        abort_unless(
+            $path !== false
+                && dirname($path) === $directory
+                && preg_match('/^(?:salary|accounting)-.+\.html$/u', basename($path)),
+            404
+        );
 
         // فایل‌های html مستقیم در مرورگر باز می‌شوند تا بشود از همان‌جا چاپ کرد
         if (str_ends_with($filename, '.html')) {

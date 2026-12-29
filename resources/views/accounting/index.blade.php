@@ -153,10 +153,14 @@
                 @endif
             </td>
             <td>
+                @if($t->payroll_period)
+                    <span class="text-muted">ثبت معاش؛ حذف مستقیم بسته است</span>
+                @else
                 <form action="{{ route('accounting.destroy', $t) }}" method="POST" onsubmit="return confirm('حذف شود؟')">
                     @csrf @method('DELETE')
                     <button class="btn btn-sm btn-outline-danger">حذف</button>
                 </form>
+                @endif
             </td>
         </tr>
     @empty

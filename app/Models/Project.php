@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Project extends Model
@@ -15,16 +16,46 @@ class Project extends Model
         return $this->hasMany(Transaction::class);
     }
 
+    public function scopeWithFinancialTotals(Builder $query): Builder
+    {
+        $afnAmount = "CASE WHEN currency = 'USD' THEN amount * COALESCE(exchange_rate, 0) ELSE amount END";
+
+        return $query->addSelect([
+            'total_income' => Transaction::selectRaw("COALESCE(SUM({$afnAmount}), 0)")
+                ->whereColumn('project_id', 'projects.id')
+                ->where('type', 'income'),
+            'total_expense' => Transaction::selectRaw("COALESCE(SUM({$afnAmount}), 0)")
+                ->whereColumn('project_id', 'projects.id')
+                ->where('type', 'expense'),
+        ]);
+    }
+
     // مجموع دخل این پروژه (معادل افغانی)
     public function getTotalIncomeAttribute(): float
     {
-        return $this->transactions()->get()->where('type', 'income')->sum(fn ($t) => $t->afn_equivalent);
+        if (! array_key_exists('total_income', $this->attributes)) {
+            $amount = "CASE WHEN currency = 'USD' THEN amount * COALESCE(exchange_rate, 0) ELSE amount END";
+            $this->attributes['total_income'] = $this->transactions()
+                ->where('type', 'income')
+                ->selectRaw("COALESCE(SUM({$amount}), 0) as aggregate")
+                ->value('aggregate');
+        }
+
+        return (float) $this->attributes['total_income'];
     }
 
     // مجموع خرج این پروژه (معادل افغانی)
     public function getTotalExpenseAttribute(): float
     {
-        return $this->transactions()->get()->where('type', 'expense')->sum(fn ($t) => $t->afn_equivalent);
+        if (! array_key_exists('total_expense', $this->attributes)) {
+            $amount = "CASE WHEN currency = 'USD' THEN amount * COALESCE(exchange_rate, 0) ELSE amount END";
+            $this->attributes['total_expense'] = $this->transactions()
+                ->where('type', 'expense')
+                ->selectRaw("COALESCE(SUM({$amount}), 0) as aggregate")
+                ->value('aggregate');
+        }
+
+        return (float) $this->attributes['total_expense'];
     }
 
     // سود/زیان خالص پروژه

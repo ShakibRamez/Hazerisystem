@@ -7,8 +7,13 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Vazirmatn', Tahoma, sans-serif; background: #1f2937; height: 100vh; display: flex; align-items: center; justify-content: center; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Vazirmatn', Tahoma, sans-serif; background: #1f2937; min-height: 100vh; margin: 0; padding: 16px; display: flex; align-items: center; justify-content: center; }
         .login-card { max-width: 380px; width: 100%; }
+        @media (max-width: 575.98px) {
+            .login-card .card-body { padding: 24px 18px !important; }
+            .login-card h4 { font-size: 20px; }
+        }
     </style>
 </head>
 <body>

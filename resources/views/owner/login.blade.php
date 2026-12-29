@@ -6,7 +6,8 @@
     <title>ورود</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
     <style>
-        body { font-family: Tahoma, sans-serif; background: #111; height: 100vh; display: flex; align-items: center; justify-content: center; }
+        * { box-sizing: border-box; }
+        body { font-family: Tahoma, sans-serif; background: #111; min-height: 100vh; margin: 0; padding: 16px; display: flex; align-items: center; justify-content: center; }
         .card { max-width: 340px; width: 100%; }
     </style>
 </head>

@@ -29,13 +29,14 @@
     </div>
     <table>
         <thead>
-            <tr><th>کارگر</th><th>مبلغ</th><th>تاریخ (شمسی)</th><th>توضیحات</th><th>وضعیت</th></tr>
+            <tr><th>کارگر</th><th>مبلغ اصلی</th><th>مانده</th><th>تاریخ (شمسی)</th><th>توضیحات</th><th>وضعیت</th></tr>
         </thead>
         <tbody>
         @foreach($advances as $a)
             <tr>
                 <td>{{ $a->worker->full_name ?? '-' }} {{ $a->worker->nickname ?? '' }}</td>
                 <td>{{ number_format($a->amount) }}</td>
+                <td>{{ number_format($a->remaining_amount) }}</td>
                 <td>{{ \App\Helpers\JalaliHelper::toJalali($a->date) }}</td>
                 <td>{{ $a->note }}</td>
                 <td>{{ $a->is_settled ? 'تسویه‌شده' : 'در انتظار کسر' }}</td>

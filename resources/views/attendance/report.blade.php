@@ -46,17 +46,21 @@
             <td>{{ $row['present'] }}</td>
             <td>{{ $row['half'] }}</td>
             <td>{{ $row['absent'] }}</td>
-            <td>{{ number_format($row['gross_wage']) }}</td>
-            <td class="text-danger">{{ $row['advance_deduction'] > 0 ? '-' . number_format($row['advance_deduction']) : '-' }}</td>
-            <td><strong>{{ number_format($row['total_wage']) }}</strong></td>
+            <td>{{ number_format($row['gross']) }}</td>
+            <td class="text-danger">{{ $row['advance'] > 0 ? '-' . number_format($row['advance']) : '-' }}</td>
+            <td><strong>{{ number_format($row['net']) }}</strong></td>
             <td>
+                @if($row['paid'])
+                    <span class="badge bg-success">ثبت‌شده</span>
+                @else
                 <form action="{{ route('attendance.pay-salary') }}" method="POST" onsubmit="return confirm('ثبت این معاش در حسابداری؟')">
                     @csrf
                     <input type="hidden" name="worker_id" value="{{ $row['worker']->id }}">
-                    <input type="hidden" name="amount" value="{{ $row['total_wage'] }}">
-                    <input type="hidden" name="month_label" value="{{ $monthName }} {{ $jy }}">
+                    <input type="hidden" name="jy" value="{{ $jy }}">
+                    <input type="hidden" name="jm" value="{{ $jm }}">
                     <button class="btn btn-sm btn-outline-success">ثبت در حسابداری</button>
                 </form>
+                @endif
             </td>
         </tr>
     @empty

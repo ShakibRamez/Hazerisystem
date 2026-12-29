@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Owner;
+use App\Models\User;
+
 return [
 
     'defaults' => [
@@ -23,12 +26,12 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\User::class,
+            'model' => User::class,
         ],
 
         'owners' => [
             'driver' => 'eloquent',
-            'model' => App\Models\Owner::class,
+            'model' => Owner::class,
         ],
     ],
 
@@ -42,5 +45,16 @@ return [
     ],
 
     'password_timeout' => 10800,
+
+    'bootstrap_accounts' => [
+        'admin_name' => env('BOOTSTRAP_ADMIN_NAME', 'مدیر سیستم'),
+        'admin_email' => env('BOOTSTRAP_ADMIN_EMAIL'),
+        'admin_password' => env('BOOTSTRAP_ADMIN_PASSWORD'),
+        'manager_name' => env('BOOTSTRAP_MANAGER_NAME', 'مسئول حاضری'),
+        'manager_email' => env('BOOTSTRAP_MANAGER_EMAIL'),
+        'manager_password' => env('BOOTSTRAP_MANAGER_PASSWORD'),
+        'owner_username' => env('BOOTSTRAP_OWNER_USERNAME'),
+        'owner_password' => env('BOOTSTRAP_OWNER_PASSWORD'),
+    ],
 
 ];

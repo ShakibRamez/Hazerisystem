@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Advance extends Model
 {
-    protected $fillable = ['worker_id', 'amount', 'date', 'note', 'is_settled'];
+    protected $fillable = ['worker_id', 'amount', 'remaining_amount', 'date', 'note', 'is_settled'];
 
     protected $casts = ['date' => 'date'];
 

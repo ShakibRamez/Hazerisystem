@@ -36,7 +36,8 @@
     <thead class="table-dark">
         <tr>
             <th>کارگر</th>
-            <th>مبلغ</th>
+            <th>مبلغ اصلی</th>
+            <th>مانده</th>
             <th>تاریخ (شمسی)</th>
             <th>توضیحات</th>
             <th>وضعیت</th>
@@ -48,6 +49,7 @@
         <tr>
             <td>{{ $a->worker->full_name ?? '-' }} {{ $a->worker->nickname ?? '' }}</td>
             <td>{{ number_format($a->amount) }}</td>
+            <td>{{ number_format($a->remaining_amount) }}</td>
             <td>{{ \App\Helpers\JalaliHelper::toJalali($a->date) }}</td>
             <td>{{ $a->note }}</td>
             <td>
@@ -71,7 +73,7 @@
             </td>
         </tr>
     @empty
-        <tr><td colspan="6" class="text-center text-muted">پیش‌پرداختی ثبت نشده است.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted">پیش‌پرداختی ثبت نشده است.</td></tr>
     @endforelse
     </tbody>
 </table>

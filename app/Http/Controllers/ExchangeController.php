@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\JalaliHelper;
 use App\Models\ExchangeRate;
+use App\Rules\ValidJalaliDate;
 use Illuminate\Http\Request;
 
 class ExchangeController extends Controller
@@ -20,7 +21,7 @@ class ExchangeController extends Controller
     {
         $data = $request->validate([
             'rate' => 'required|numeric|min:1',
-            'jalali_date' => 'required|string',
+            'jalali_date' => ['required', new ValidJalaliDate],
             'note' => 'nullable|string|max:255',
         ]);
 

@@ -56,6 +56,9 @@
             <option value="USD">دالر</option>
         </select>
     </div>
+    <div class="col-md-2" id="exchange_rate_field" style="display:none;">
+        <input type="number" step="0.01" name="exchange_rate" class="form-control" placeholder="نرخ تبدیل" value="{{ $currentRate }}">
+    </div>
     <div class="col-md-2">
         <input type="number" step="0.01" name="amount" class="form-control" placeholder="مبلغ" required>
     </div>
@@ -69,7 +72,7 @@
         <input type="text" name="description" class="form-control" placeholder="توضیحات">
     </div>
 </form>
-<div class="form-text mt-1">اگر ارز دالر انتخاب شود، بعد از ثبت باید نرخ تبدیل را از صفحه‌ی حسابداری تکمیل کنید.</div>
+<div class="form-text mt-1">برای ثبت تراکنش دالری، نرخ تبدیل لازم است و همراه همان تراکنش ذخیره می‌شود.</div>
 </div>
 </div>
 
@@ -102,4 +105,15 @@
 </table>
 </div>
 {{ $transactions->links() }}
+<script>
+const currencySelect = document.querySelector('select[name="currency"]');
+const rateField = document.getElementById('exchange_rate_field');
+function toggleRateField() {
+    const isUsd = currencySelect.value === 'USD';
+    rateField.style.display = isUsd ? 'block' : 'none';
+    rateField.querySelector('input').required = isUsd;
+}
+currencySelect.addEventListener('change', toggleRateField);
+toggleRateField();
+</script>
 @endsection

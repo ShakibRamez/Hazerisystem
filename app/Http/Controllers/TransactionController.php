@@ -6,6 +6,7 @@ use App\Helpers\JalaliHelper;
 use App\Models\ExchangeRate;
 use App\Models\Project;
 use App\Models\Transaction;
+use App\Rules\ValidJalaliDate;
 use Illuminate\Http\Request;
 
 class TransactionController extends Controller
@@ -25,12 +26,12 @@ class TransactionController extends Controller
 
         // مجموع‌ها بر اساس معادل افغانی محاسبه می‌شوند (حتی اگر برخی تراکنش‌ها دالری باشند)
         $all = Transaction::all();
-        $totalIncome  = $all->where('type', 'income')->sum(fn ($t) => $t->afn_equivalent);
+        $totalIncome = $all->where('type', 'income')->sum(fn ($t) => $t->afn_equivalent);
         $totalExpense = $all->where('type', 'expense')->sum(fn ($t) => $t->afn_equivalent);
         $balance = $totalIncome - $totalExpense;
 
         // مجموع‌های جداگانه دالری فقط برای اطلاع
-        $totalIncomeUsd  = $all->where('type', 'income')->where('currency', 'USD')->sum('amount');
+        $totalIncomeUsd = $all->where('type', 'income')->where('currency', 'USD')->sum('amount');
         $totalExpenseUsd = $all->where('type', 'expense')->where('currency', 'USD')->sum('amount');
 
         $currentRate = ExchangeRate::latestRate() ?? 70;
@@ -48,15 +49,11 @@ class TransactionController extends Controller
             'category' => 'nullable|string|max:255',
             'currency' => 'required|in:AFN,USD',
             'amount' => 'required|numeric|min:0.01',
-            'exchange_rate' => 'nullable|numeric|min:1',
+            'exchange_rate' => 'required_if:currency,USD|nullable|numeric|min:1',
             'description' => 'nullable|string|max:500',
-            'jalali_date' => 'required|string',
+            'jalali_date' => ['required', new ValidJalaliDate],
             'project_id' => 'nullable|exists:projects,id',
         ]);
-
-        if ($data['currency'] === 'USD' && empty($data['exchange_rate'])) {
-            return back()->withErrors(['exchange_rate' => 'برای تراکنش دالری، نرخ تبدیل الزامی است.'])->withInput();
-        }
 
         $data['date'] = JalaliHelper::toGregorian($data['jalali_date'])->format('Y-m-d');
         unset($data['jalali_date']);
@@ -68,7 +65,7 @@ class TransactionController extends Controller
         $transaction = Transaction::create($data);
 
         // اگر تراکنش از داخل صفحه‌ی یک پروژه ثبت شده بود، به همان پروژه برگرد
-        if (!empty($data['project_id'])) {
+        if (! empty($data['project_id'])) {
             return redirect()->route('projects.show', $data['project_id'])->with('success', 'تراکنش برای این پروژه ثبت شد.');
         }
 
@@ -78,7 +75,9 @@ class TransactionController extends Controller
     public function destroy(Transaction $transaction)
     {
         abort_unless(auth()->user()->isAdmin(), 403, 'فقط مدیر می‌تواند تراکنش را حذف کند.');
+        abort_if($transaction->payroll_period !== null, 403, 'برای حفظ تطبیق معاش و پیش‌پرداخت، حذف مستقیم رکورد معاش مجاز نیست.');
         $transaction->delete();
+
         return back()->with('success', 'تراکنش حذف شد.');
     }
 }

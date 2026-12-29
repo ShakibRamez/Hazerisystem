@@ -11,9 +11,10 @@ class Transaction extends Model
 
     protected $fillable = [
         'type', 'category', 'amount', 'currency', 'exchange_rate', 'description', 'date', 'worker_id', 'project_id',
+        'payroll_period', 'payroll_gross', 'payroll_advance_deduction',
     ];
 
-    protected $casts = ['date' => 'date'];
+    protected $casts = ['date' => 'date', 'payroll_period' => 'date'];
 
     public function worker()
     {
@@ -31,6 +32,7 @@ class Transaction extends Model
         if ($this->currency === 'USD') {
             return round((float) $this->amount * (float) $this->exchange_rate, 2);
         }
+
         return (float) $this->amount;
     }
 }
