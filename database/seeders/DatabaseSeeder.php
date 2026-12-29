@@ -39,7 +39,7 @@ class DatabaseSeeder extends Seeder
             throw new InvalidArgumentException('Bootstrap account emails must be valid and distinct.');
         }
 
-        User::updateOrCreate(
+        User::firstOrCreate(
             ['email' => $accounts['admin_email']],
             [
                 'name' => $accounts['admin_name'],
@@ -48,7 +48,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        User::updateOrCreate(
+        User::firstOrCreate(
             ['email' => $accounts['manager_email']],
             [
                 'name' => $accounts['manager_name'],
@@ -57,7 +57,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        Owner::updateOrCreate(
+        Owner::firstOrCreate(
             ['username' => $accounts['owner_username']],
             ['password' => Hash::make($accounts['owner_password'])]
         );

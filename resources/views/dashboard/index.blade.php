@@ -4,32 +4,36 @@
 
 <div class="row mb-4 g-3">
     <div class="col-md-3">
-        <div class="card text-white bg-secondary">
+        <div class="card metric-card">
             <div class="card-body">
+                <span class="metric-icon"><i class="bi bi-people"></i></span>
                 <h6>کارگران فعال</h6>
                 <h4>{{ $totalWorkers }}</h4>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card text-white bg-success">
+        <div class="card metric-card">
             <div class="card-body">
+                <span class="metric-icon"><i class="bi bi-person-check"></i></span>
                 <h6>حاضر امروز</h6>
                 <h4>{{ $todayPresent }} <small style="font-size:14px">(نیم‌روز: {{ $todayHalf }})</small></h4>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card text-white bg-danger">
+        <div class="card metric-card">
             <div class="card-body">
+                <span class="metric-icon"><i class="bi bi-person-x"></i></span>
                 <h6>غایب امروز</h6>
                 <h4>{{ $todayAbsent }}</h4>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card text-white {{ $balance >= 0 ? 'bg-primary' : 'bg-dark' }}">
+        <div class="card metric-card">
             <div class="card-body">
+                <span class="metric-icon"><i class="bi bi-wallet2"></i></span>
                 <h6>باقی‌مانده حساب</h6>
                 <h4>{{ number_format($balance) }}</h4>
             </div>
@@ -65,17 +69,21 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
-const months = @json($months);
+const chartTranslations = window.hazeriTranslations[document.documentElement.lang] || {};
+const months = @json($months).map(month => chartTranslations[month] || month);
 const presentSeries = @json($presentSeries);
 const incomeSeries = @json($incomeSeries);
 const expenseSeries = @json($expenseSeries);
+const darkCharts = document.documentElement.dataset.theme === 'dark';
+const chartTextColor = darkCharts ? '#d4e1da' : '#666';
+const chartGridColor = darkCharts ? 'rgba(212,225,218,0.12)' : 'rgba(0,0,0,0.1)';
 
 new Chart(document.getElementById('attendanceChart'), {
     type: 'line',
     data: {
         labels: months,
         datasets: [{
-            label: 'تعداد روزهای حاضری',
+            label: chartTranslations['روز حاضر'] || 'تعداد روزهای حاضری',
             data: presentSeries,
             borderColor: '#198754',
             backgroundColor: 'rgba(25,135,84,0.15)',
@@ -83,7 +91,13 @@ new Chart(document.getElementById('attendanceChart'), {
             fill: true,
         }]
     },
-    options: { plugins: { legend: { display: false } } }
+    options: {
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } },
+            y: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } }
+        }
+    }
 });
 
 new Chart(document.getElementById('financeChart'), {
@@ -91,11 +105,24 @@ new Chart(document.getElementById('financeChart'), {
     data: {
         labels: months,
         datasets: [
-            { label: 'دخل', data: incomeSeries, backgroundColor: '#198754' },
-            { label: 'خرج', data: expenseSeries, backgroundColor: '#dc3545' },
+            { label: chartTranslations['دخل'] || 'دخل', data: incomeSeries, backgroundColor: '#198754' },
+            { label: chartTranslations['خرج'] || 'خرج', data: expenseSeries, backgroundColor: '#dc3545' },
         ]
     },
-    options: { responsive: true }
+    options: {
+        responsive: true,
+        locale: document.documentElement.lang === 'en' ? 'en-US' : document.documentElement.lang,
+        plugins: {
+            legend: {
+                rtl: document.documentElement.dir === 'rtl',
+                labels: { color: chartTextColor }
+            }
+        },
+        scales: {
+            x: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } },
+            y: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } }
+        }
+    }
 });
 </script>
 @endsection

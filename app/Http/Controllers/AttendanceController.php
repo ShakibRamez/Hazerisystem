@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\Worker;
 use App\Rules\ValidJalaliDate;
 use App\Services\PayrollService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -24,7 +25,7 @@ class AttendanceController extends Controller
         $gregorianDate = JalaliHelper::toGregorian($jalaliDate)->format('Y-m-d');
 
         $workers = Worker::where('is_active', true)->orderBy('full_name')->get();
-        $existing = Attendance::where('date', $gregorianDate)->pluck('status', 'worker_id');
+        $existing = Attendance::whereDate('date', $gregorianDate)->pluck('status', 'worker_id');
 
         return view('attendance.index', compact('workers', 'jalaliDate', 'existing'));
     }
@@ -38,29 +39,57 @@ class AttendanceController extends Controller
         ]);
 
         $gregorianDate = JalaliHelper::toGregorian($request->jalali_date)->format('Y-m-d');
+        $workerIds = Worker::where('is_active', true)->pluck('id');
+        $isAdmin = $request->user()->isAdmin();
 
-        foreach (Worker::where('is_active', true)->pluck('id') as $workerId) {
-            $status = $request->status[$workerId] ?? null;
+        DB::transaction(function () use ($request, $gregorianDate, $workerIds, $isAdmin) {
+            $existing = Attendance::whereIn('worker_id', $workerIds)
+                ->whereDate('date', $gregorianDate)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('worker_id');
 
-            if ($status === null || $status === 'clear') {
-                // اگر گزینه‌ای انتخاب نشده یا «پاک کردن» زده شده، رکورد حذف می‌شود
-                Attendance::where('worker_id', $workerId)->where('date', $gregorianDate)->delete();
+            foreach ($workerIds as $workerId) {
+                $attendance = $existing->get($workerId);
+                $status = $request->input('status.'.$workerId);
 
-                continue;
+                if (! $isAdmin && $attendance && $status !== null && $status !== $attendance->status) {
+                    abort(403, 'اصلاح یا پاک کردن حاضری ثبت‌شده فقط برای مدیر سیستم مجاز است.');
+                }
             }
 
-            if (! in_array($status, ['present', 'absent', 'half'])) {
-                continue;
-            }
+            foreach ($workerIds as $workerId) {
+                $attendance = $existing->get($workerId);
+                $status = $request->input('status.'.$workerId);
 
-            Attendance::updateOrCreate(
-                ['worker_id' => $workerId, 'date' => $gregorianDate],
-                ['status' => $status]
-            );
-        }
+                if (! $isAdmin && $attendance) {
+                    continue;
+                }
+
+                if ($status === null) {
+                    continue;
+                }
+
+                if ($status === 'clear') {
+                    $attendance?->delete();
+
+                    continue;
+                }
+
+                if ($attendance) {
+                    $attendance->update(['status' => $status]);
+                } else {
+                    Attendance::create([
+                        'worker_id' => $workerId,
+                        'date' => $gregorianDate,
+                        'status' => $status,
+                    ]);
+                }
+            }
+        });
 
         return redirect()->route('attendance.index', ['date' => $request->jalali_date])
-            ->with('success', 'حاضری روز '.$request->jalali_date.' ثبت شد. هرگاه اشتباهی ثبت شود، همین‌جا دوباره اصلاح کنید.');
+            ->with('success', 'حاضری روز '.$request->jalali_date.' ثبت شد.');
     }
 
     // تقویم ماهانه شمسی
@@ -101,29 +130,47 @@ class AttendanceController extends Controller
         ]);
     }
 
-    // ذخیره یک سلول از تقویم (AJAX) - هم برای مدیر و هم مسئول قابل استفاده
+    // ذخیره یک سلول از تقویم (AJAX)
     public function toggleCell(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'worker_id' => 'required|exists:workers,id',
             'gregorian_date' => 'required|date',
             'status' => 'required|in:present,absent,half,clear',
         ]);
 
-        if ($request->status === 'clear') {
-            Attendance::where('worker_id', $request->worker_id)
-                ->where('date', $request->gregorian_date)
-                ->delete();
+        return DB::transaction(function () use ($request, $data) {
+            $attendance = Attendance::where('worker_id', $data['worker_id'])
+                ->whereDate('date', $data['gregorian_date'])
+                ->lockForUpdate()
+                ->first();
 
-            return response()->json(['success' => true, 'cleared' => true]);
-        }
+            if (! $request->user()->isAdmin() && $attendance) {
+                if ($data['status'] !== $attendance->status) {
+                    abort(403, 'اصلاح یا پاک کردن حاضری ثبت‌شده فقط برای مدیر سیستم مجاز است.');
+                }
 
-        Attendance::updateOrCreate(
-            ['worker_id' => $request->worker_id, 'date' => $request->gregorian_date],
-            ['status' => $request->status]
-        );
+                return response()->json(['success' => true]);
+            }
 
-        return response()->json(['success' => true]);
+            if ($data['status'] === 'clear') {
+                $attendance?->delete();
+
+                return response()->json(['success' => true, 'cleared' => true]);
+            }
+
+            if ($attendance) {
+                $attendance->update(['status' => $data['status']]);
+            } else {
+                Attendance::create([
+                    'worker_id' => $data['worker_id'],
+                    'date' => $data['gregorian_date'],
+                    'status' => $data['status'],
+                ]);
+            }
+
+            return response()->json(['success' => true]);
+        });
     }
 
     // گزارش ماهانه حاضری + محاسبه معاش (ثابت یا روزمزد)

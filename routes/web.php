@@ -1,18 +1,21 @@
 <?php
 
+use App\Http\Controllers\AdvanceController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\AdvanceController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Owner\OwnerAccountController;
 use App\Http\Controllers\Owner\OwnerAuthController;
 use App\Http\Controllers\Owner\OwnerPanelController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\UserAccountController;
 use App\Http\Controllers\WorkerController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,14 +25,20 @@ Route::prefix('owner-panel')->name('owner.')->group(function () {
         Route::get('/login', [OwnerAuthController::class, 'showLogin'])->name('login');
         Route::post('/login', [OwnerAuthController::class, 'login'])->name('login.submit')->middleware('throttle:6,1');
     });
-    Route::middleware('auth:owner')->group(function () {
+    Route::middleware(['auth:owner', 'account.active:owner'])->group(function () {
         Route::get('/', [OwnerPanelController::class, 'index'])->name('dashboard');
         Route::post('/toggle', [OwnerPanelController::class, 'toggle'])->name('toggle');
+        Route::resource('accounts', OwnerAccountController::class)
+            ->parameters(['accounts' => 'owner'])
+            ->except(['show']);
+        Route::patch('/accounts/{owner}/status', [OwnerAccountController::class, 'toggleStatus'])->name('accounts.status');
         Route::post('/logout', [OwnerAuthController::class, 'logout'])->name('logout');
     });
 });
 
 // ورود / خروج
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->name('login.submit')->middleware('throttle:6,1');
@@ -39,7 +48,7 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->midd
 Route::redirect('/', '/dashboard');
 
 // همه صفحات زیر نیاز به ورود دارند
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'account.active:web'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -91,6 +100,11 @@ Route::middleware('auth')->group(function () {
 
     // بک‌آپ - فقط مدیر (admin)
     Route::middleware('role:admin')->group(function () {
+        Route::resource('user-accounts', UserAccountController::class)
+            ->parameters(['user-accounts' => 'user'])
+            ->except(['show']);
+        Route::patch('/user-accounts/{user}/status', [UserAccountController::class, 'toggleStatus'])->name('user-accounts.status');
+
         Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
         Route::post('/backup/manual', [BackupController::class, 'manual'])->name('backup.manual');
         Route::get('/backup/download/{filename}', [BackupController::class, 'download'])->name('backup.download');

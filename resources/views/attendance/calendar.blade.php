@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('content')
+@php $canCorrectAttendance = auth()->user()->isAdmin(); @endphp
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3>تقویم ماهانه حاضری</h3>
     <form method="GET" class="d-flex gap-2">
@@ -19,8 +20,8 @@
 
 <div class="alert alert-info py-2">
     <i class="bi bi-info-circle"></i>
-    برای اصلاح یا ثبت هر روز، روی همان خانه کلیک کنید و وضعیت درست را از منو انتخاب کنید (حاضر / نیم‌روز / غایب / پاک کردن). تغییر بلافاصله ذخیره می‌شود.
-    نمایش برای ماه <strong>{{ $monthName }} {{ $jy }}</strong> — هم مدیر و هم مسئول می‌توانند این صفحه را ویرایش کنند.
+    برای ثبت وضعیت روزهای خالی، روی خانه کلیک کنید. اصلاح یا پاک کردن وضعیت ثبت‌شده فقط برای مدیر سیستم مجاز است.
+    تغییر بلافاصله ذخیره می‌شود. ماه <strong>{{ $monthName }} {{ $jy }}</strong>
 </div>
 
 <div class="table-responsive">
@@ -48,6 +49,8 @@
                 @endphp
                 <td style="padding:2px; width:46px;">
                     <select class="att-select" data-worker="{{ $worker->id }}" data-gdate="{{ $gregorianDate }}"
+                        data-saved-status="{{ $status === '' ? 'clear' : $status }}"
+                        {{ $status !== '' && ! $canCorrectAttendance ? 'disabled' : '' }}
                         style="width:100%; border:none; text-align:center; font-size:12px; font-weight:600; border-radius:4px; padding:4px 2px;
                         background-color: {{ $bg }}; color: {{ $fg }};">
                         <option value="clear" {{ $status === '' ? 'selected' : '' }}>—</option>
@@ -79,8 +82,12 @@ const textColor = { present: 'white', half: 'black', absent: 'white', clear: 'bl
 document.querySelectorAll('.att-select').forEach(sel => {
     sel.addEventListener('change', function () {
         const status = this.value;
-        this.style.backgroundColor = colors[status];
-        this.style.color = textColor[status];
+        const previousStatus = this.dataset.savedStatus;
+        const applyStatus = value => {
+            this.style.backgroundColor = colors[value];
+            this.style.color = textColor[value];
+        };
+        applyStatus(status);
 
         fetch('{{ route("attendance.toggle") }}', {
             method: 'POST',
@@ -96,8 +103,11 @@ document.querySelectorAll('.att-select').forEach(sel => {
         })
         .then(r => {
             if (!r.ok) throw new Error('save failed');
+            this.dataset.savedStatus = status;
         })
         .catch(() => {
+            this.value = previousStatus;
+            applyStatus(previousStatus);
             alert('ذخیره نشد — لطفاً دوباره تلاش کنید (ممکن است نشست شما منقضی شده باشد).');
         });
     });

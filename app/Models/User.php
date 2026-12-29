@@ -10,8 +10,12 @@ class User extends Authenticatable
     use Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'role',
+        'name', 'email', 'password', 'role', 'is_active',
     ];
+
+    protected $casts = ['is_active' => 'boolean'];
+
+    protected $attributes = ['is_active' => true];
 
     protected $hidden = [
         'password', 'remember_token',

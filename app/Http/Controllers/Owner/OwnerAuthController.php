@@ -20,8 +20,13 @@ class OwnerAuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (Auth::guard('owner')->attempt($credentials)) {
+        if (Auth::guard('owner')->attempt($credentials + ['is_active' => true])) {
             $request->session()->regenerate();
+            $request->session()->put(
+                'account_password_hash_owner',
+                Auth::guard('owner')->user()->getAuthPassword()
+            );
+
             return redirect()->route('owner.dashboard');
         }
 
@@ -33,6 +38,7 @@ class OwnerAuthController extends Controller
         Auth::guard('owner')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('owner.login');
     }
 }

@@ -1,12 +1,16 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>سیستم حاضری و حسابداری کارگران</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem('hazeri-theme') || 'light';
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap{{ app()->getLocale() === 'en' ? '' : '.rtl' }}.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="{{ asset('js/translations.js') }}?v={{ filemtime(public_path('js/translations.js')) }}"></script>
     <link href="{{ asset('css/custom.css') }}?v={{ filemtime(public_path('css/custom.css')) }}" rel="stylesheet">
 </head>
 <body>
@@ -61,6 +65,9 @@
                 <a href="{{ route('settings.index') }}" class="{{ request()->routeIs('settings.*') ? 'active' : '' }}">
                     <i class="bi bi-gear"></i> تنظیمات
                 </a>
+                <a href="{{ route('user-accounts.index') }}" class="{{ request()->routeIs('user-accounts.*') ? 'active' : '' }}">
+                    <i class="bi bi-person-gear"></i> مدیریت حساب‌ها
+                </a>
                 @endif
             @endauth
         </nav>
@@ -77,6 +84,7 @@
             @csrf
             <button class="btn-logout"><i class="bi bi-box-arrow-left"></i> خروج</button>
         </form>
+        @include('components.preferences-controls')
         @endauth
     </aside>
 

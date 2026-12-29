@@ -16,6 +16,10 @@ class CheckSystemEnabled
             return $next($request);
         }
 
+        if ($request->routeIs('locale.update')) {
+            return $next($request);
+        }
+
         $enabled = Setting::get('system_enabled', '1') === '1';
 
         if (!$enabled) {

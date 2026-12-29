@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('content')
+@php $canCorrectAttendance = auth()->user()->isAdmin(); @endphp
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3>حاضری روزانه</h3>
     <form method="GET" class="d-flex gap-2">
@@ -7,6 +8,10 @@
         <button class="btn btn-outline-secondary">نمایش</button>
     </form>
 </div>
+
+@unless($canCorrectAttendance)
+<div class="alert alert-info">مسئول حاضری می‌تواند وضعیت روزهای ثبت‌نشده را وارد کند؛ اصلاح یا پاک کردن حاضری ثبت‌شده فقط برای مدیر سیستم مجاز است.</div>
+@endunless
 
 <form action="{{ route('attendance.store') }}" method="POST">
     @csrf
@@ -28,21 +33,22 @@
         <tbody>
         @forelse($workers as $worker)
             @php $current = $existing[$worker->id] ?? null; @endphp
+            @php $lockedForManager = ! $canCorrectAttendance && $current !== null; @endphp
             <tr>
                 <td>{{ $worker->id }}</td>
                 <td>{{ $worker->full_name }}</td>
                 <td>{{ $worker->nickname }}</td>
                 <td class="text-center">
-                    <input type="radio" name="status[{{ $worker->id }}]" value="present" class="form-check-input" {{ $current === 'present' ? 'checked' : '' }}>
+                    <input type="radio" name="status[{{ $worker->id }}]" value="present" class="form-check-input" {{ $current === 'present' ? 'checked' : '' }} {{ $lockedForManager ? 'disabled' : '' }}>
                 </td>
                 <td class="text-center">
-                    <input type="radio" name="status[{{ $worker->id }}]" value="absent" class="form-check-input" {{ $current === 'absent' ? 'checked' : '' }}>
+                    <input type="radio" name="status[{{ $worker->id }}]" value="absent" class="form-check-input" {{ $current === 'absent' ? 'checked' : '' }} {{ $lockedForManager ? 'disabled' : '' }}>
                 </td>
                 <td class="text-center">
-                    <input type="radio" name="status[{{ $worker->id }}]" value="half" class="form-check-input" {{ $current === 'half' ? 'checked' : '' }}>
+                    <input type="radio" name="status[{{ $worker->id }}]" value="half" class="form-check-input" {{ $current === 'half' ? 'checked' : '' }} {{ $lockedForManager ? 'disabled' : '' }}>
                 </td>
                 <td class="text-center">
-                    <input type="radio" name="status[{{ $worker->id }}]" value="clear" class="form-check-input" {{ $current === null ? 'checked' : '' }}>
+                    <input type="radio" name="status[{{ $worker->id }}]" value="clear" class="form-check-input" {{ $current === null ? 'checked' : '' }} {{ $lockedForManager ? 'disabled' : '' }}>
                 </td>
             </tr>
         @empty
@@ -52,6 +58,8 @@
     </table>
     </div>
 
-    <button class="btn btn-success">ذخیره حاضری روز {{ $jalaliDate }}</button>
+    @if($workers->isNotEmpty())
+        <button class="btn btn-success">ذخیره حاضری روز {{ $jalaliDate }}</button>
+    @endif
 </form>
 @endsection

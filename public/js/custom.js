@@ -1,5 +1,71 @@
 // بستن خودکار پیام‌های موفقیت بعد از چند ثانیه
 document.addEventListener('DOMContentLoaded', function () {
+    const locale = document.documentElement.lang;
+    const dictionary = window.hazeriTranslations && window.hazeriTranslations[locale];
+
+    if (dictionary) {
+        const translate = value => {
+            if (dictionary[value]) return dictionary[value];
+
+            const dynamicPrefix = Object.keys(dictionary)
+                .filter(key => key.endsWith(' ') && value.startsWith(key.trimEnd() + ' '))
+                .sort((left, right) => right.length - left.length)[0];
+            if (dynamicPrefix) {
+                return dictionary[dynamicPrefix].trimEnd() + value.slice(dynamicPrefix.trimEnd().length);
+            }
+
+            const monthAndYear = value.match(/^(.+?)\s+(\d{3,4})$/);
+            if (monthAndYear && dictionary[monthAndYear[1]]) {
+                return `${dictionary[monthAndYear[1]]} ${monthAndYear[2]}`;
+            }
+
+            return value;
+        };
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let textNode;
+
+        while ((textNode = walker.nextNode())) {
+            if (textNode.parentElement.closest('script, style, noscript')) continue;
+
+            const original = textNode.nodeValue;
+            const trimmed = original.trim();
+            const translated = translate(trimmed);
+            if (translated !== trimmed) {
+                textNode.nodeValue = original.replace(trimmed, translated);
+            }
+        }
+
+        document.querySelectorAll('[placeholder], [title], [aria-label], [data-label]').forEach(element => {
+            ['placeholder', 'title', 'aria-label', 'data-label'].forEach(attribute => {
+                const value = element.getAttribute(attribute);
+                if (value) element.setAttribute(attribute, translate(value));
+            });
+        });
+
+        if (document.title && dictionary[document.title]) {
+            document.title = dictionary[document.title];
+        }
+
+        const nativeConfirm = window.confirm.bind(window);
+        window.confirm = message => nativeConfirm(translate(message));
+        const nativeAlert = window.alert.bind(window);
+        window.alert = message => nativeAlert(translate(message));
+    }
+
+    const themeToggle = document.querySelector('.theme-toggle');
+    const setTheme = theme => {
+        document.documentElement.dataset.theme = theme;
+        localStorage.setItem('hazeri-theme', theme);
+        if (themeToggle) {
+            const dark = theme === 'dark';
+            themeToggle.querySelector('i').className = dark ? 'bi bi-sun' : 'bi bi-moon-stars';
+            themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        }
+    };
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    themeToggle?.addEventListener('click', () => {
+        setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
     const alerts = document.querySelectorAll('.alert-success');
     alerts.forEach(function (alert) {
         setTimeout(function () {

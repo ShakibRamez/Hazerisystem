@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html dir="rtl">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 <head>
 <meta charset="UTF-8">
 <style>
-    body { font-family: DejaVu Sans, sans-serif; font-size: 12px; direction: rtl; text-align: right; color: #222; }
+    body { font-family: DejaVu Sans, sans-serif; font-size: 12px; direction: inherit; text-align: start; color: #222; }
     .letterhead { border-bottom: 3px solid #234D41; padding-bottom: 10px; margin-bottom: 14px; text-align: center; }
     .letterhead h1 { font-size: 18px; margin: 0 0 4px; color: #234D41; }
     .letterhead .sub { font-size: 11px; color: #666; }
@@ -62,5 +62,7 @@
             </tr>
         </tbody>
     </table>
+<script src="{{ asset('js/translations.js') }}?v={{ filemtime(public_path('js/translations.js')) }}"></script>
+<script src="{{ asset('js/custom.js') }}?v={{ filemtime(public_path('js/custom.js')) }}"></script>
 </body>
 </html>
